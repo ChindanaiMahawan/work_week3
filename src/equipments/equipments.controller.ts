@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -12,12 +11,19 @@ import {
   Query,
 } from '@nestjs/common';
 import { EquipmentsService } from './equipments.service.js';
-import { CreateEquipmentDto } from './dto/create-equipment.dto.js';
-import { UpdateEquipmentDto } from './dto/update-equipment.dto.js';
-
-const MAX_LIMIT = 50;
-const VALID_TYPES = ['camera', 'laptop', 'sensor', 'projector'];
-const VALID_STATUSES = ['available', 'borrowed', 'repair'];
+import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
+import {
+  CreateEquipmentSchema,
+  UpdateEquipmentSchema,
+  QueryEquipmentsSchema,
+  SearchEquipmentsSchema,
+} from '../schemas/equipments.schema.js';
+import type {
+  CreateEquipmentDto,
+  UpdateEquipmentDto,
+  QueryEquipmentsDto,
+  SearchEquipmentsDto,
+} from '../schemas/equipments.schema.js';
 
 @Controller({ path: 'equipments', version: '1' })
 export class EquipmentsController {
@@ -25,51 +31,20 @@ export class EquipmentsController {
 
   @Get()
   findAll(
-    @Query('type') type?: string,
-    @Query('status') status?: string,
-    @Query('page') page = '1',
-    @Query('limit') limit = '10',
+    @Query(new ZodValidationPipe(QueryEquipmentsSchema))
+    query: QueryEquipmentsDto,
   ) {
-    if (type !== undefined && !VALID_TYPES.includes(type)) {
-      throw new BadRequestException(
-        `type ต้องเป็นหนึ่งใน ${VALID_TYPES.join(', ')}`,
-      );
-    }
-    if (status !== undefined && !VALID_STATUSES.includes(status)) {
-      throw new BadRequestException(
-        `status ต้องเป็นหนึ่งใน ${VALID_STATUSES.join(', ')}`,
-      );
-    }
-
-    const pageNumber = Number(page);
-    const limitNumber = Number(limit);
-    if (!Number.isInteger(pageNumber) || pageNumber < 1) {
-      throw new BadRequestException('page ต้องเป็นจำนวนเต็มตั้งแต่ 1 ขึ้นไป');
-    }
-    if (
-      !Number.isInteger(limitNumber) ||
-      limitNumber < 1 ||
-      limitNumber > MAX_LIMIT
-    ) {
-      throw new BadRequestException(
-        `limit ต้องเป็นจำนวนเต็มระหว่าง 1 ถึง ${MAX_LIMIT}`,
-      );
-    }
-    return this.equipmentsService.findAll(
-      type,
-      status,
-      pageNumber,
-      limitNumber,
-    );
+    const { type, status, page, limit } = query;
+    return this.equipmentsService.findAll(type, status, page, limit);
   }
 
   // ต้องอยู่ก่อน ':id'
   @Get('search')
-  search(@Query('q') q?: string) {
-    if (!q || q.trim() === '') {
-      throw new BadRequestException('ต้องระบุคำค้น q ใน Query String');
-    }
-    return { data: this.equipmentsService.search(q) };
+  search(
+    @Query(new ZodValidationPipe(SearchEquipmentsSchema))
+    query: SearchEquipmentsDto,
+  ) {
+    return { data: this.equipmentsService.search(query.q) };
   }
 
   @Get(':id')
@@ -78,14 +53,18 @@ export class EquipmentsController {
   }
 
   @Post()
-  create(@Body() dto: CreateEquipmentDto) {
+  create(
+    @Body(new ZodValidationPipe(CreateEquipmentSchema))
+    dto: CreateEquipmentDto,
+  ) {
     return this.equipmentsService.create(dto);
   }
 
   @Patch(':id')
   update(
     @Param('id', ParseIntPipe) id: number,
-    @Body() dto: UpdateEquipmentDto,
+    @Body(new ZodValidationPipe(UpdateEquipmentSchema))
+    dto: UpdateEquipmentDto,
   ) {
     return this.equipmentsService.update(id, dto);
   }

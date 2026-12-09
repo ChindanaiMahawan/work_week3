@@ -1,7 +1,9 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';;
 import { Booking, bookings } from './booking.data.js';
-import { CreateBookingDto } from './dto/create-booking.dto.js';
-import { UpdateBookingDto } from './dto/update-booking.dto.js';
+import type {
+  CreateBookingDto,
+  UpdateBookingDto,
+} from '../schemas/booking.schemas.js';
 
 @Injectable()
 export class BookingsService {
